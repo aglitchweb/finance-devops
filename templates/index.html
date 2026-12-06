@@ -1,0 +1,299 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Finance Tracker</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 35px 15px;
+            font-family: Arial, sans-serif;
+            background: #f3f5f9;
+            color: #222;
+        }
+
+        .container {
+            max-width: 1050px;
+            margin: auto;
+        }
+
+        header {
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            margin-bottom: 8px;
+            color: #1e293b;
+        }
+
+        header p {
+            color: #64748b;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px #0000000a;
+        }
+
+        .card span {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .card h2 {
+            margin-bottom: 0;
+            font-size: 25px;
+        }
+
+        .income {
+            color: #16a34a;
+        }
+
+        .expense {
+            color: #dc2626;
+        }
+
+        .balance {
+            color: #2563eb;
+        }
+
+        .panel {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px #0000000a;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 15px;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 14px 10px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        .message {
+            padding: 12px;
+            border-radius: 7px;
+            margin-bottom: 15px;
+        }
+
+        .success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .empty {
+            color: #64748b;
+            padding: 20px 0;
+        }
+
+        @media (max-width: 650px) {
+            .summary {
+                grid-template-columns: 1fr;
+            }
+
+            .panel {
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <header>
+        <h1>Finance Tracker</h1>
+        <p>Информационная система учёта финансовых операций</p>
+    </header>
+
+    <!-- Финансовая статистика -->
+    <section class="summary">
+
+        <div class="card">
+            <span>Общие доходы</span>
+            <h2 class="income">
+                {{ "%.2f"|format(income) }} ₸
+            </h2>
+        </div>
+
+        <div class="card">
+            <span>Общие расходы</span>
+            <h2 class="expense">
+                {{ "%.2f"|format(expenses) }} ₸
+            </h2>
+        </div>
+
+        <div class="card">
+            <span>Текущий баланс</span>
+            <h2 class="balance">
+                {{ "%.2f"|format(balance) }} ₸
+            </h2>
+        </div>
+
+    </section>
+
+    <!-- Добавление операции -->
+    <section class="panel">
+
+        <h2>Добавить операцию</h2>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="message {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        <form action="{{ url_for('add_transaction') }}" method="POST">
+
+            <label>Название операции</label>
+            <input
+                type="text"
+                name="title"
+                maxlength="100"
+                placeholder="Например: Зарплата"
+                required
+            >
+
+            <label>Тип операции</label>
+            <select name="type" required>
+                <option value="income">Доход</option>
+                <option value="expense">Расход</option>
+            </select>
+
+            <label>Сумма (тенге)</label>
+            <input
+                type="number"
+                name="amount"
+                min="0.01"
+                max="1000000000000"
+                step="0.01"
+                placeholder="Например: 50000"
+                required
+            >
+
+            <button type="submit">Добавить операцию</button>
+
+        </form>
+
+    </section>
+
+    <!-- История операций -->
+    <section class="panel">
+
+        <h2>История операций</h2>
+
+        {% if transactions %}
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Название</th>
+                        <th>Тип</th>
+                        <th>Сумма</th>
+                        <th>Дата</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for transaction in transactions %}
+
+                        <tr>
+                            <td>{{ transaction["title"] }}</td>
+
+                            <td>
+                                {% if transaction["type"] == "income" %}
+                                    <span class="income">Доход</span>
+                                {% else %}
+                                    <span class="expense">Расход</span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ "%.2f"|format(
+                                    transaction["amount_cents"] / 100
+                                ) }} ₸
+                            </td>
+
+                            <td>{{ transaction["created_at"] }}</td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        {% else %}
+
+            <p class="empty">
+                Пока финансовых операций нет. Добавьте первую операцию.
+            </p>
+
+        {% endif %}
+
+    </section>
+
+</div>
+
+</body>
+</html>

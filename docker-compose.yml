@@ -1,0 +1,48 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: finance-tracker
+
+    ports:
+      - "127.0.0.1:5000:5000"
+
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?Create a .env file}
+      DATABASE_PATH: /data/finance.db
+      BACKUP_DIR: /backups
+      LOG_LEVEL: INFO
+
+    volumes:
+      - finance_data:/data
+      - ./backups:/backups
+
+    restart: unless-stopped
+
+    read_only: true
+
+    tmpfs:
+      - /tmp
+
+    security_opt:
+      - no-new-privileges:true
+
+    cap_drop:
+      - ALL
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3).read()"
+
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  finance_data:
