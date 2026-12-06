@@ -91,6 +91,10 @@ def index():
         balance=balance
     )
 
+# Проверка доступности приложения
+@app.route("/health")
+def health():
+    return {"status": "ok"}, 200
 
 # Добавление финансовой операции
 @app.route("/transactions", methods=["POST"])
